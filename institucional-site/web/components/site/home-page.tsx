@@ -505,7 +505,7 @@ export function HomePage({ whatsappUrl, contactEmail: _contactEmail, livePlans,c
                   ))}
                 </div>
                 <p className="mt-6 text-xs leading-6 text-slate-500">
-                  A Agenda está incluída no Plano 500 + Agenda, por R$ 2.388 no semestre. Integrações
+                  A Agenda está incluída no Plano 500 + Agenda. Integrações
                   com agendas externas, ERP ou sistemas proprietários dependem de avaliação técnica.
                 </p>
               </div>

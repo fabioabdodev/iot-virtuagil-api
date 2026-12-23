@@ -4,6 +4,10 @@ Site **em produção** em https://virtuagil.com.br e https://www.virtuagil.com.b
 
 **Documentos de leitura obrigatória para agente novo:** `../../AGENTS.md` e `../../docs/SITE-COMERCIAL-PRE-LANCAMENTO-2026-10-28.md`. Fonte de preços: banco Supabase `public.planos_virtuagil`, não este README. O produto permanece **NO-GO** para campanha até homologar compra, cobrança aprovada, provisionamento, convite e suporte ponta a ponta.
 
+## Navegação responsiva
+
+Menu com acabamento de vidro, item atual destacado e ícones nas opções móveis. Painel expansível com fechamento por seleção, clique externo ou Escape, retorno de foco ao botão e alvos de toque de 44 px. A página de planos contém o efeito decorativo dentro de sua seção e evita rolagem horizontal. Preço e condições comerciais continuam vindo do catálogo oficial; foi retirado um valor histórico duplicado no texto da home.
+
 ## Rotas
 
 `/`, `/solucoes`, `/solucoes/atendente-ia` (URL legada), `/planos`, `/contato`, `/contratar-assistente-ia`, `/termos-de-contratacao`, `/politica-de-privacidade`, `/exclusao-de-dados`. `/pagamento` é compatibilidade de redirecionamento.

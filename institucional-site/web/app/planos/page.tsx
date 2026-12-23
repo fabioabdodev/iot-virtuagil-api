@@ -68,7 +68,7 @@ export default async function PlanosPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
 
-      <section className="relative py-14 md:py-20">
+      <section className="relative overflow-hidden py-14 md:py-20">
         <div className="glow-orb right-[-120px] top-0 h-[320px] w-[320px] bg-emerald-400/10" />
         <div className="section-shell">
           <div className="eyebrow">Planos e contratação</div>
@@ -94,7 +94,7 @@ export default async function PlanosPage() {
               <p className="mt-1">Para até 10 primeiras contratações confirmadas. No momento, {campaign.vagas_restantes} {campaign.vagas_restantes===1?'vaga está reservável':'vagas estão reserváveis'}. A oferta depende de confirmação da vaga ao iniciar o checkout, aprovação do pagamento e condições da campanha. Renovação pelo preço vigente, sem desconto automático.</p>
             </div>
           )}
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-3">
             {planList.map((plan) => (
               <article
                 key={plan.code}
@@ -104,7 +104,7 @@ export default async function PlanosPage() {
                     : 'border-emerald-300/25 bg-[linear-gradient(135deg,rgba(13,58,45,.96),rgba(7,19,28,.98))]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                   <div>
                     <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-white">
                       {plan.includesAgenda || plan.includesHospedagem ? (
@@ -135,7 +135,7 @@ export default async function PlanosPage() {
                   {campaign?.ativa && campaign.precos[plan.code] && (
                     <div className="mt-3 text-xs text-slate-400">Preço normal: <span className="line-through">{formatBrl(plan.total)}</span> · <strong className="text-emerald-200">30% OFF</strong></div>
                   )}
-                  <div className="mt-2 flex items-end gap-2 text-white">
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0 text-white">
                     <span className="pb-2 text-2xl font-bold">
                       {plan.installments}x de
                     </span>

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  BookOpen,
   Bot,
   Boxes,
   CreditCard,
@@ -11,6 +12,8 @@ import {
   MessageCircleMore,
   Monitor,
   PhoneCall,
+  UsersRound,
+  X,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -25,8 +28,8 @@ type SiteHeaderProps = {
 
 function navLinkClass(isActive: boolean) {
   return isActive
-    ? 'text-white'
-    : 'text-slate-400 transition hover:text-white';
+    ? 'desktop-menu-link desktop-menu-current'
+    : 'desktop-menu-link';
 }
 
 function matches(pathname: string, path: string) {
@@ -48,6 +51,36 @@ export function SiteHeader({
 
   const closeMobileMenu = () => mobileMenuRef.current?.removeAttribute('open');
 
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const menu = mobileMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const menu = mobileMenuRef.current;
+      if (event.key === 'Escape' && menu?.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
+
+  const mobileLinks = [
+    { href: '/solucoes', label: 'Soluções', icon: Boxes },
+    { href: '/segmentos', label: 'Para quem é a Jade', icon: UsersRound },
+    { href: '/planos', label: 'Planos', icon: CreditCard },
+    { href: '/guias', label: 'Guias gratuitos', icon: BookOpen },
+    { href: '/contato', label: 'Contato', icon: PhoneCall },
+  ];
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-[#05080d]/82 backdrop-blur-2xl">
       <div className="section-shell grid min-h-[76px] grid-cols-[auto_1fr_auto] items-center gap-4">
@@ -62,31 +95,31 @@ export function SiteHeader({
           />
         </Link>
 
-        <nav className="hidden items-center justify-center gap-7 text-sm font-semibold xl:flex">
+        <nav aria-label="Navegação principal" className="desktop-site-menu hidden items-center justify-center xl:flex">
           <Link
             href="/solucoes"
-            className={navLinkClass(matches(pathname, '/solucoes'))}
+            className={navLinkClass(matches(pathname, '/solucoes'))} aria-current={matches(pathname, '/solucoes') ? (pathname === '/solucoes' ? 'page' : 'location') : undefined}
           >
             Soluções
           </Link>
-          <Link href="/segmentos" className={navLinkClass(matches(pathname, '/segmentos'))}>
+          <Link href="/segmentos" className={navLinkClass(matches(pathname, '/segmentos'))} aria-current={matches(pathname, '/segmentos') ? (pathname === '/segmentos' ? 'page' : 'location') : undefined}>
             Para quem é
           </Link>
           <Link
             href="/planos"
-            className={navLinkClass(matches(pathname, '/planos'))}
+            className={navLinkClass(matches(pathname, '/planos'))} aria-current={matches(pathname, '/planos') ? (pathname === '/planos' ? 'page' : 'location') : undefined}
           >
             Planos
           </Link>
           <Link
             href="/guias"
-            className={navLinkClass(matches(pathname, '/guias'))}
+            className={navLinkClass(matches(pathname, '/guias'))} aria-current={matches(pathname, '/guias') ? (pathname === '/guias' ? 'page' : 'location') : undefined}
           >
             Guias
           </Link>
           <Link
             href="/contato"
-            className={navLinkClass(matches(pathname, '/contato'))}
+            className={navLinkClass(matches(pathname, '/contato'))} aria-current={matches(pathname, '/contato') ? (pathname === '/contato' ? 'page' : 'location') : undefined}
           >
             Contato
           </Link>
@@ -107,80 +140,53 @@ export function SiteHeader({
           </Button>
         </div>
 
-        <details ref={mobileMenuRef} className="relative ml-auto xl:hidden">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-2 text-sm font-semibold text-white">
-            <Menu className="h-4 w-4" />
-            Menu
+        <details ref={mobileMenuRef} className="mobile-site-menu relative ml-auto xl:hidden">
+          <summary className="mobile-menu-trigger">
+            <Menu className="mobile-menu-open-icon h-5 w-5" aria-hidden="true" />
+            <X className="mobile-menu-close-icon h-5 w-5" aria-hidden="true" />
+            <span className="mobile-menu-open-label">Menu</span>
+            <span className="mobile-menu-close-label">Fechar</span>
           </summary>
 
-          <div className="absolute right-0 top-12 w-[290px] rounded-[24px] border border-white/10 bg-[#0a1118]/98 p-4 shadow-[0_28px_90px_rgba(0,0,0,0.48)] backdrop-blur-xl">
-            <div className="grid gap-1 text-sm">
-              <Link
-                href="/solucoes"
-                onClick={closeMobileMenu}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white"
-              >
-                <Boxes className="h-4 w-4 text-emerald-300" />
-                Soluções
-              </Link>
-              <Link href="/segmentos" onClick={closeMobileMenu} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white">
-                <Boxes className="h-4 w-4 text-emerald-300" />
-                Para quem é a Jade
-              </Link>
-              <Link
-                href="/planos"
-                onClick={closeMobileMenu}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white"
-              >
-                <CreditCard className="h-4 w-4 text-emerald-300" />
-                Planos
-              </Link>
-              <Link href="/guias" onClick={closeMobileMenu} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white">
-                <Boxes className="h-4 w-4 text-emerald-300" />
-                Guias gratuitos
-              </Link>
-              <Link
-                href="/contato"
-                onClick={closeMobileMenu}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white"
-              >
-                <PhoneCall className="h-4 w-4 text-emerald-300" />
-                Contato
-              </Link>
-
-              <a
-                href={monitorUrl}
-                onClick={closeMobileMenu}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/[0.05] hover:text-white"
-              >
-                <Monitor className="h-4 w-4 text-sky-300" />
+          <nav aria-label="Navegação móvel" className="mobile-menu-panel">
+            <div className="grid gap-1">
+              {mobileLinks.map(({ href, label, icon: Icon }) => {
+                const active = matches(pathname, href);
+                return (
+                  <Link key={href} href={href} onClick={closeMobileMenu}
+                    className="mobile-menu-link" aria-current={active ? (pathname === href ? 'page' : 'location') : undefined}>
+                    <Icon className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              })}
+              <a href={monitorUrl} onClick={closeMobileMenu} target="_blank" rel="noreferrer" className="mobile-menu-link">
+                <Monitor className="h-5 w-5 shrink-0 text-sky-300" aria-hidden="true" />
                 Área IoT
               </a>
             </div>
 
-            <div className="mt-3 grid gap-2 border-t border-white/[0.07] pt-3">
-              <Button asChild size="sm">
+            <div className="mt-3 grid gap-2 border-t border-white/10 pt-3">
+              <Button asChild className="min-h-11" size="sm">
                 <a href={jadeUrl} onClick={closeMobileMenu} target="_blank" rel="noopener noreferrer">
-                  <MessageCircleMore className="h-4 w-4" />
+                  <MessageCircleMore className="h-4 w-4" aria-hidden="true" />
                   Falar com a Jade
                 </a>
               </Button>
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm" variant="secondary" className="min-h-11">
                 <Link href="/contratar-assistente-ia" onClick={closeMobileMenu}>
-                  <Bot className="h-4 w-4" />
+                  <Bot className="h-4 w-4" aria-hidden="true" />
                   Contratar pelo site
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm" variant="secondary" className="min-h-11">
                 <a href={assistantUrl} onClick={closeMobileMenu} target="_blank" rel="noreferrer">
-                  <LogIn className="h-4 w-4" />
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
                   Área do cliente
                 </a>
               </Button>
             </div>
-          </div>
+          </nav>
         </details>
       </div>
     </header>
