@@ -234,50 +234,16 @@ export class ClientsService {
         throw new NotFoundException('Client not found');
       }
 
-      const [devices, jadeContacts, jadeConversations] = await Promise.all([
-        tx.device.findMany({
-          where: { clientId: id },
-          select: { id: true },
-        } as any),
-        tx.jadeContact.findMany({
-          where: { clientId: id },
-          select: { leadPhone: true },
-        } as any),
-        tx.jadeConversation.findMany({
-          where: { clientId: id },
-          select: { leadPhone: true },
-        } as any),
-      ]);
-
+      const devices = await tx.device.findMany({
+        where: { clientId: id },
+        select: { id: true },
+      });
       const deviceIds = devices.map((device) => device.id);
-      const leadPhones = Array.from(
-        new Set(
-          [...jadeContacts, ...jadeConversations]
-            .map((entry) => entry.leadPhone)
-            .filter((phone): phone is string => Boolean(phone)),
-        ),
-      );
-
-      if (leadPhones.length > 0) {
-        await tx.jadeHumanHandoff.deleteMany({
-          where: { leadPhone: { in: leadPhones } },
-        } as any);
-        await tx.jadeFollowUpQueue.deleteMany({
-          where: { leadPhone: { in: leadPhones } },
-        } as any);
-      }
 
       await tx.auditLog.deleteMany({
         where: {
           OR: [{ clientId: id }, { actorClientId: id }],
         },
-      } as any);
-
-      await tx.jadeConversation.deleteMany({
-        where: { clientId: id },
-      } as any);
-      await tx.jadeContact.deleteMany({
-        where: { clientId: id },
       } as any);
 
       await tx.user.deleteMany({

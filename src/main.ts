@@ -1,10 +1,27 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { AppModule } from './app.module';
+import { readFileSync } from 'node:fs';
+import { PausedModule } from './paused.module';
 
 async function bootstrap() {
-  // Inicializa a aplicacao principal com todos os modulos registrados no AppModule.
+  // O Swarm monta a URL apenas no processo da API. Prisma precisa dela antes do bootstrap.
+  const secretPath = process.env.DATABASE_URL_FILE;
+  if (secretPath) {
+    const url = readFileSync(secretPath, 'utf8').trim();
+    if (!url) throw new Error('ConexÃ£o privada do IoT ausente');
+    process.env.DATABASE_URL = url;
+    process.env.DIRECT_DATABASE_URL = url;
+  }
+  // Em pausa nenhuma rota de negÃ³cio, fila ou tarefa agendada pode ser registrada.
+  const paused = process.env.IOT_PAUSED !== 'false' && (secretPath || process.env.IOT_PAUSED);
+  if (paused) {
+    const probe = await NestFactory.create(PausedModule, { logger: false });
+    await probe.listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
+    return;
+  }
+
+  const { AppModule } = await import('./app.module.js');
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') ?? 3000;

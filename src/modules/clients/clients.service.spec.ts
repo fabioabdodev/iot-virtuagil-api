@@ -22,20 +22,6 @@ describe('ClientsService', () => {
         findMany: jest.fn(),
         deleteMany: jest.fn(),
       },
-      jadeContact: {
-        findMany: jest.fn(),
-        deleteMany: jest.fn(),
-      },
-      jadeConversation: {
-        findMany: jest.fn(),
-        deleteMany: jest.fn(),
-      },
-      jadeHumanHandoff: {
-        deleteMany: jest.fn(),
-      },
-      jadeFollowUpQueue: {
-        deleteMany: jest.fn(),
-      },
       auditLog: {
         deleteMany: jest.fn(),
       },
@@ -172,12 +158,6 @@ describe('ClientsService', () => {
       { id: 'freezer_01' },
       { id: 'freezer_02' },
     ]);
-    fakePrisma.jadeContact.findMany.mockResolvedValue([
-      { leadPhone: '5531999999999' },
-    ]);
-    fakePrisma.jadeConversation.findMany.mockResolvedValue([
-      { leadPhone: '5531988887777' },
-    ]);
     fakePrisma.client.delete.mockResolvedValue({
       id: 'client_a',
       name: 'Client A',
@@ -193,9 +173,6 @@ describe('ClientsService', () => {
     });
     expect(fakePrisma.device.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ['freezer_01', 'freezer_02'] } },
-    });
-    expect(fakePrisma.jadeHumanHandoff.deleteMany).toHaveBeenCalledWith({
-      where: { leadPhone: { in: ['5531999999999', '5531988887777'] } },
     });
     expect(fakePrisma.client.delete).toHaveBeenCalledWith({
       where: { id: 'client_a' },
