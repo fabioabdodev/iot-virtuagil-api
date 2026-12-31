@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchEnergySummary } from '@/lib/api';
 
-const ENERGY_SUMMARY_REFETCH_INTERVAL_MS = 180000;
 
 export function useEnergySummary(
   clientId?: string,
@@ -25,7 +24,7 @@ export function useEnergySummary(
     retry: 2,
     refetchOnWindowFocus: false,
     staleTime: 60000,
-    refetchInterval: ENERGY_SUMMARY_REFETCH_INTERVAL_MS,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
     placeholderData: (previousData) => previousData,
   });

@@ -3,6 +3,9 @@ import path from 'path';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: '/login', destination: '/', permanent: false }];
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },

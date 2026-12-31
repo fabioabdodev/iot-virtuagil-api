@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchDevices } from '@/lib/api';
 
-const DEVICES_REFETCH_INTERVAL_MS = 120000;
 
 export function useDevices(
   clientId?: string,
@@ -18,7 +17,7 @@ export function useDevices(
     retry: 2,
     refetchOnWindowFocus: false,
     staleTime: 30000,
-    refetchInterval: DEVICES_REFETCH_INTERVAL_MS,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
     placeholderData: (previousData) => previousData,
   });

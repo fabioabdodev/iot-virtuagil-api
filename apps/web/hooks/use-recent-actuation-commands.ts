@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchRecentActuationCommands } from '@/lib/api';
 
-const RECENT_COMMANDS_REFETCH_INTERVAL_MS = 120000;
 
 export function useRecentActuationCommands(
   clientId?: string,
@@ -18,7 +17,7 @@ export function useRecentActuationCommands(
     retry: 2,
     refetchOnWindowFocus: false,
     staleTime: 30000,
-    refetchInterval: RECENT_COMMANDS_REFETCH_INTERVAL_MS,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
     placeholderData: (previousData) => previousData,
   });

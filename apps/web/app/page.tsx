@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ManualLab } from '@/components/manual-lab';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Activity,
@@ -22,7 +23,6 @@ import { DeviceHistoryPanel } from '@/components/device-history-panel';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { ActuationPanel } from '@/components/actuation-panel';
 import { AlertRulesPanel } from '@/components/alert-rules-panel';
-import { SimulationLabPanel } from '@/components/simulation-lab-panel';
 import { ClientModulesPanel } from '@/components/client-modules-panel';
 import { ClientProfilePanel } from '@/components/client-profile-panel';
 import { ClientsPanel } from '@/components/clients-panel';
@@ -100,7 +100,16 @@ function DashboardContent() {
 
   // O filtro principal vive na URL para facilitar refresh e compartilhamento do estado atual.
   const queryClientId = searchParams.get('clientId') ?? '';
-  const queryResetToken = searchParams.get('resetToken') ?? '';
+  // O fragmento local mantém o token fora de logs HTTP e do cabeçalho Referer.
+  const [localReset, setLocalReset] = useState('');
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('resetToken');
+    if (token) {
+      setLocalReset(token);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+  const queryResetToken = localReset || searchParams.get('resetToken') || '';
   const queryView = searchParams.get('view') ?? '';
 
   const [clientIdDraft, setClientIdDraft] = useState(queryClientId);
@@ -364,7 +373,9 @@ function DashboardContent() {
       void refetch();
     } catch (error) {
       setAuthError(
-        error instanceof Error ? error.message : 'Falha ao autenticar usuario.',
+        error instanceof TypeError
+          ? 'Não foi possível conectar ao monitor. Confira a internet e tente novamente.'
+          : error instanceof Error ? error.message : 'Não foi possível entrar.',
       );
     } finally {
       if (isTurnstileEnabled) {
@@ -453,6 +464,7 @@ function DashboardContent() {
       setNewPasswordDraft('');
       setNewPasswordConfirmDraft('');
       const params = new URLSearchParams(searchParams.toString());
+      setLocalReset('');
       params.delete('resetToken');
       const query = params.toString();
       router.replace(query ? `/?${query}` : '/');
@@ -917,7 +929,7 @@ function DashboardContent() {
               </div>
               <Badge>
                 <CircleDot className="h-3.5 w-3.5 text-ok" />
-                Operacao em tempo real
+                Modo manual · alertas desligados
               </Badge>
             </div>
 
@@ -1746,19 +1758,10 @@ function DashboardContent() {
         <div id="laboratorio" className="mt-6 scroll-mt-28">
           <AccordionPanel
             title="Laboratorio"
-            description="Ensaie a demonstracao e simule a operacao sem depender do hardware."
+            description="Use dados fictícios para testar uma regra sem acionar equipamentos."
             defaultOpen={false}
           >
-            <SimulationLabPanel
-              clientId={scopedClientId}
-              client={selectedClient}
-              devices={devices}
-              alertRules={alertRules}
-              actuators={actuators}
-              actuationEnabled={actuationEnabled}
-              canCreateDevices={canCreateDevices}
-              canManageAlertRules={canManageAlertRules}
-            />
+            <ManualLab />
           </AccordionPanel>
         </div>
       ) : null}

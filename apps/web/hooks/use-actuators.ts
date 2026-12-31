@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchActuators } from '@/lib/api';
 
-const ACTUATORS_REFETCH_INTERVAL_MS = 120000;
 
 export function useActuators(
   clientId?: string,
@@ -17,7 +16,7 @@ export function useActuators(
     retry: 2,
     refetchOnWindowFocus: false,
     staleTime: 30000,
-    refetchInterval: ACTUATORS_REFETCH_INTERVAL_MS,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
     placeholderData: (previousData) => previousData,
   });
