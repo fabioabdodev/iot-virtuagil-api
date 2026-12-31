@@ -17,7 +17,7 @@ async function bootstrap() {
   const secretPath = process.env.DATABASE_URL_FILE;
   if (secretPath) {
     const url = readFileSync(secretPath, 'utf8').trim();
-    if (!url) throw new Error('ConexÃ£o privada do IoT ausente');
+    if (!url) throw new Error('Conexão privada do IoT ausente');
     if (new URL(url).hostname !== 'iot-db') throw new Error('Banco do IoT fora da rede privada');
     process.env.DATABASE_URL = url;
     process.env.DIRECT_DATABASE_URL = url;
