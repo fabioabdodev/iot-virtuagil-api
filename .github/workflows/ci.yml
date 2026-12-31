@@ -1,4 +1,4 @@
-﻿name: ci
+ï»¿name: ci
 
 on:
   push:
@@ -22,6 +22,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Verificar isolamento e modo manual do IoT
+        run: node --test scripts/iot-manual.test.cjs
 
       - name: Prisma generate
         run: npx prisma generate --no-engine
@@ -57,7 +60,7 @@ jobs:
       - name: Install site dependencies
         run: npm ci
 
-      - name: Testar catálogo de preços do site
+      - name: Testar catÃ¡logo de preÃ§os do site
         run: node --test tests/*.test.cjs
 
       - name: Validar catalogo de precos vivo no Dashboard

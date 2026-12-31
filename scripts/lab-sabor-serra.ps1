@@ -110,12 +110,7 @@ $authHeaders = @{ Authorization = "Bearer $normalizedToken" }
 $deviceHeaders = @{ 'x-device-key' = $normalizedKey }
 
 if ($CheckN8n) {
-  Write-Host "Validando webhooks n8n (modo estrito)..."
-  npm run alerts:check:n8n -- --ping --strict --timeout-ms=15000
-  if ($LASTEXITCODE -ne 0) {
-    throw "Falha na validacao dos webhooks n8n em modo estrito."
-  }
-  Write-Host ""
+  throw 'Webhooks desligados no modo manual. Use /lab para simular alertas sem envio.'
 }
 
 $readings = @(

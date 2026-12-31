@@ -1,28 +1,8 @@
 name: deploy
+# Somente site institucional, por solicitação manual. Monitor e atendimento ficam fora deste fluxo.
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['main']
-    # Deploy completo IoT SOMENTE quando codigo/infra IoT mudarem.
-    # Um arquivo .dump vazio e documentação já dispararam indevidamente
-    # o pipeline geral; paths-ignore não é suficiente como controle.
-    paths:
-      - 'src/**'
-      - 'apps/web/**'
-      - 'prisma/**'
-      - 'deploy/swarm/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'nest-cli.json'
-      - 'tsconfig.json'
-      - 'tsconfig.build.json'
-      - 'eslint.config.mjs'
-
-# Evita corrida entre publicações: uma revisão mais antiga não deve
-# substituir outra mais nova depois do fim do build.
 concurrency:
   group: virtuagil-site-deploy-main
   cancel-in-progress: false
@@ -34,17 +14,13 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAMESPACE: ghcr.io/fabioabdodev/iot-virtuagil-api
-  API_IMAGE_NAME: ghcr.io/fabioabdodev/iot-virtuagil-api/api
-  WEB_IMAGE_NAME: ghcr.io/fabioabdodev/iot-virtuagil-api/web
   SITE_IMAGE_NAME: ghcr.io/fabioabdodev/iot-virtuagil-api/institucional-site
 
 jobs:
   build-and-push:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      image_tag: ${{ steps.image_refs.outputs.image_tag }}
-      api_image: ${{ steps.image_refs.outputs.api_image }}
-      web_image: ${{ steps.image_refs.outputs.web_image }}
       site_image: ${{ steps.image_refs.outputs.site_image }}
 
     steps:
@@ -55,9 +31,6 @@ jobs:
         id: image_refs
         run: |
           IMAGE_TAG="sha-$(printf '%.7s' "$GITHUB_SHA")"
-          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
-          echo "api_image=${{ env.API_IMAGE_NAME }}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
-          echo "web_image=${{ env.WEB_IMAGE_NAME }}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
           echo "site_image=${{ env.SITE_IMAGE_NAME }}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
@@ -73,24 +46,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract API metadata
-        id: meta_api
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_NAMESPACE }}/api
-          tags: |
-            type=raw,value=latest
-            type=sha,format=short
-
-      - name: Extract Web metadata
-        id: meta_web
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_NAMESPACE }}/web
-          tags: |
-            type=raw,value=latest
-            type=sha,format=short
-
       - name: Extract Site metadata
         id: meta_site
         uses: docker/metadata-action@v5
@@ -99,31 +54,6 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha,format=short
-
-      - name: Build and push API image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: |
-            ${{ env.API_IMAGE_NAME }}:latest
-            ${{ steps.image_refs.outputs.api_image }}
-          labels: ${{ steps.meta_api.outputs.labels }}
-
-      - name: Build and push Web image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./apps/web
-          file: ./apps/web/Dockerfile
-          build-args: |
-            NEXT_PUBLIC_API_BASE_URL=https://api-monitor.virtuagil.com.br
-            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
-          push: true
-          tags: |
-            ${{ env.WEB_IMAGE_NAME }}:latest
-            ${{ steps.image_refs.outputs.web_image }}
-          labels: ${{ steps.meta_web.outputs.labels }}
 
       - name: Build and push institutional site image
         uses: docker/build-push-action@v6

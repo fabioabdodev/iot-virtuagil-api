@@ -5,21 +5,22 @@ applyTo: '**'
 
 # ARCHITECTURE.md - Arquitetura tecnica
 
-## IoT isolado na VPS — pausa operacional
+## API IoT e laboratório em modo manual
 
-A API existente iot-monitor_api permanece com zero réplicas. O segredo Swarm
-iot_vps_url_v1 fornece a URL do PostgreSQL privado para o Prisma em tempo de
-execução. A rede interna iot-monitor_pg liga exclusivamente o serviço ao banco
-do IoT. Após recriar o contêiner do banco, conferir a conexão e o alias iot-db.
-A imagem Dockerfile.iot usa dist gerado por npm run build e não inclui o módulo,
-o cliente Prisma comercial nem as migrações mistas. A cópia do código comercial
-permanece no repositório para o fluxo independente da Jade.
+O serviço iot-monitor_api usa o PostgreSQL do IoT na rede privada da VPS.
+Prisma recebe a conexão por arquivo antes do bootstrap. A rede pública atende
+ao proxy HTTP e não publica o PostgreSQL. Ao recriar o banco, preservar o
+complemento do Compose com o alias iot-db. A imagem Dockerfile.iot inclui apenas
+os 16 modelos do monitor. A Jade mantém seu código e sua base independentes.
+Excluir um cliente do monitor não consulta nem remove dados comerciais da Jade.
 
-A pausa expõe só /health no loopback se a imagem for iniciada. Não habilitar
-migrações antigas, rotas públicas, n8n ou coleta ao atualizar a imagem. Para
-retomar, revisar permissões de escrita e autenticação, validar sensores simulados
-e só depois liberar explicitamente as integrações e os agendamentos. A Jade
-poderá consumir a API por cliente após autorização, sem acesso direto ao banco.
+A API em modo manual atende ao painel autenticado. O cron de offline, as
+leituras de hardware, o agendador de acionamentos, a fila de entrega de alertas,
+os webhooks e o polling do painel ficam fora de operação. O laboratório calcula
+regras sintéticas no navegador sem rede, gravações ou mensagens. IOT_PAUSED=true
+é a pausa total de emergência, com diagnóstico somente no loopback e zero réplicas.
+Não reativar automações por um deploy. Validar o escopo de cada cliente antes de
+autorizar integrações e comandos físicos.
 
 ## Atualizacao de referencia (2026-03-19)
 

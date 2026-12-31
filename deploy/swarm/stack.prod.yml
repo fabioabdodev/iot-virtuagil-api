@@ -7,9 +7,22 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL_FILE: /run/secrets/iot_database_url
-      IOT_PAUSED: 'true'
+      IOT_PAUSED: 'false'
+      IOT_AUTOMATIONS_ENABLED: 'false'
+      AUTH_SECRET_FILE: /run/secrets/iot_auth
+      TURNSTILE_SECRET_KEY_FILE: /run/secrets/iot_turnstile
+      AUTH_PASSWORD_RETURN_LINK_IN_RESPONSE: 'false'
+      CORS_ORIGINS: https://monitor.virtuagil.com.br
       ACTUATION_NOTIFY_ENABLED: 'false'
     secrets:
+      - source: iot_auth
+        target: iot_auth
+        uid: '1000'
+        mode: 0400
+      - source: iot_turnstile
+        target: iot_turnstile
+        uid: '1000'
+        mode: 0400
       - source: iot_vps_url
         target: iot_database_url
         uid: '1000'
@@ -17,12 +30,19 @@ services:
         mode: 0400
     networks:
       - iot_pg
+      - network_public
     deploy:
-      replicas: 0
+      replicas: 1
       labels:
-        - traefik.enable=false
+        - traefik.enable=true
+        - traefik.docker.network=network_public
+        - traefik.http.routers.iot-api.rule=Host(`api-monitor.virtuagil.com.br`)
+        - traefik.http.routers.iot-api.entrypoints=websecure
+        - traefik.http.routers.iot-api.tls=true
+        - traefik.http.routers.iot-api.tls.certresolver=letsencryptresolver
+        - traefik.http.services.iot-api.loadbalancer.server.port=3000
       restart_policy:
-        condition: none
+        condition: on-failure
 
   web:
     image: ${WEB_IMAGE:-ghcr.io/fabioabdodev/iot-virtuagil-api/web:latest}
@@ -52,6 +72,12 @@ services:
         - traefik.http.services.iot-web.loadbalancer.server.port=3000
 
 secrets:
+  iot_auth:
+    external: true
+    name: iot_monitor_auth_v1
+  iot_turnstile:
+    external: true
+    name: iot_monitor_captcha_v1
   iot_vps_url:
     external: true
     name: iot_vps_url_v1
