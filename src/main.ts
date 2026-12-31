@@ -6,15 +6,24 @@ import { PausedModule } from './paused.module';
 
 async function bootstrap() {
   // O Swarm monta a URL apenas no processo da API. Prisma precisa dela antes do bootstrap.
+  for (const key of ['AUTH_SECRET', 'TURNSTILE_SECRET_KEY']) {
+    const file = process.env[key + '_FILE'];
+    if (file) {
+      const value = readFileSync(file, 'utf8').trim();
+      if (!value) throw new Error('Segredo de acesso do monitor ausente');
+      process.env[key] = value;
+    }
+  }
   const secretPath = process.env.DATABASE_URL_FILE;
   if (secretPath) {
     const url = readFileSync(secretPath, 'utf8').trim();
     if (!url) throw new Error('ConexÃ£o privada do IoT ausente');
+    if (new URL(url).hostname !== 'iot-db') throw new Error('Banco do IoT fora da rede privada');
     process.env.DATABASE_URL = url;
     process.env.DIRECT_DATABASE_URL = url;
   }
   // Em pausa nenhuma rota de negÃ³cio, fila ou tarefa agendada pode ser registrada.
-  const paused = process.env.IOT_PAUSED !== 'false' && (secretPath || process.env.IOT_PAUSED);
+  const paused = process.env.IOT_PAUSED !== 'false' && Boolean(secretPath || process.env.IOT_PAUSED);
   if (paused) {
     const probe = await NestFactory.create(PausedModule, { logger: false });
     await probe.listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
@@ -60,7 +69,7 @@ async function bootstrap() {
     res.on('finish', () => {
       const elapsedMs = Date.now() - startedAt;
       httpLogger.log(
-        `${req.method} ${req.originalUrl} status=${res.statusCode} durationMs=${elapsedMs}`,
+        `${req.method} ${req.path} status=${res.statusCode} durationMs=${elapsedMs}`,
       );
     });
 

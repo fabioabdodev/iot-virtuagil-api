@@ -7,7 +7,7 @@ describe('ActuatorsService', () => {
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
-    process.env = { ...originalEnv };
+    process.env = { ...originalEnv, IOT_AUTOMATIONS_ENABLED: 'true' };
     fetchMock = jest.fn().mockResolvedValue({ ok: true });
     (global as any).fetch = fetchMock;
 

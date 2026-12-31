@@ -31,10 +31,10 @@ import { InfraModule } from './infra/infra.module';
     // Infra agrupa componentes compartilhados, como cache e entrega de alertas.
     InfraModule,
     // Scheduler habilita tarefas recorrentes usadas pelo monitoramento dos devices.
-    ScheduleModule.forRoot(),
+    ...(process.env.IOT_AUTOMATIONS_ENABLED === 'true'
+      ? [ScheduleModule.forRoot(), MonitorModule, IngestModule]
+      : []),
     PrismaModule,
-    IngestModule,
-    MonitorModule,
     DevicesModule,
     ReadingsModule,
     ClientsModule,

@@ -10,7 +10,10 @@ import { RuntimeDeviceKeyService } from '../../infra/runtime-auth/runtime-device
 @Module({
   // Actuators concentra o modulo inicial de acionamento manual e historico basico.
   imports: [AuthModule, ConfigModule],
-  controllers: [ActuatorsController, IotActuationController],
+  controllers: [
+    ActuatorsController,
+    ...(process.env.IOT_AUTOMATIONS_ENABLED === 'true' ? [IotActuationController] : []),
+  ],
   providers: [ActuatorsService, ActuationSchedulesService, RuntimeDeviceKeyService],
 })
 export class ActuatorsModule {}

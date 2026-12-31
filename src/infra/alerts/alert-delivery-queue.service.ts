@@ -77,10 +77,11 @@ export class AlertDeliveryQueueService implements OnModuleDestroy {
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
-    this.startWorker();
+    if (this.configService.get<boolean>('IOT_AUTOMATIONS_ENABLED') === true) this.startWorker();
   }
 
   enqueue(payload: AlertPayload) {
+    if (!this.timer) return;
     this.jobs.push({
       payload,
       attempts: 0,

@@ -51,6 +51,7 @@ export const envSchema = z.object({
   N8N_TEMPERATURE_ALERT_WEBHOOK_URL: optionalUrlEnv,
   N8N_ENERGY_ALERT_WEBHOOK_URL: optionalUrlEnv,
   N8N_ACTUATION_WEBHOOK_URL: optionalUrlEnv,
+  IOT_AUTOMATIONS_ENABLED: booleanEnv.default(false),
   ACTUATION_NOTIFY_ENABLED: booleanEnv.default(false),
   ACTUATION_NOTIFY_COOLDOWN_SECONDS: z.coerce.number().default(900),
   ACTUATION_NOTIFY_SOURCES: z.string().optional(),

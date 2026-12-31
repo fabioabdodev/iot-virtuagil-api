@@ -26,6 +26,7 @@ export class AppService {
       buildTime: appBuildTime,
       alertQueueDepth: this.alertQueue.getQueueDepth(),
       features: {
+        automationsEnabled: this.configService.get<boolean>('IOT_AUTOMATIONS_ENABLED') === true,
         authLogin: true,
         authMe: true,
         clientCommercialProfile: true,

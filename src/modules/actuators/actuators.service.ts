@@ -240,6 +240,7 @@ export class ActuatorsService {
     note: string | null;
     executedAt: Date;
   }) {
+    if (process.env.IOT_AUTOMATIONS_ENABLED !== 'true') return;
     const webhookUrl = process.env.N8N_ACTUATION_WEBHOOK_URL?.trim();
     if (!webhookUrl) return;
 

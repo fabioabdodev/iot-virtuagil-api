@@ -16,6 +16,7 @@ describe('AlertDeliveryQueueService', () => {
 
     fakeConfigService = {
       get: jest.fn((key: string) => {
+        if (key === 'IOT_AUTOMATIONS_ENABLED') return true;
         if (key === 'N8N_TEMPERATURE_ALERT_WEBHOOK_URL')
           return 'https://example.com/webhook';
         if (key === 'N8N_OFFLINE_WEBHOOK_URL')
@@ -60,6 +61,18 @@ describe('AlertDeliveryQueueService', () => {
     }).compile();
 
     service = module.get<AlertDeliveryQueueService>(AlertDeliveryQueueService);
+  });
+
+  it('modo manual não agenda a fila nem acumula notificações', () => {
+    const timers = jest.getTimerCount();
+    const queue = new AlertDeliveryQueueService(
+      { get: () => false } as unknown as ConfigService,
+      fakePrismaService,
+    );
+    queue.enqueue({ deviceId: 'teste' } as Parameters<typeof queue.enqueue>[0]);
+    expect(queue.getQueueDepth()).toBe(0);
+    expect(jest.getTimerCount()).toBe(timers);
+    queue.onModuleDestroy();
   });
 
   afterEach(() => {
