@@ -1,0 +1,7 @@
+**
+!Dockerfile.iot
+!package-lock.json
+!dist/
+!dist/**/*.js
+!prisma/
+!prisma/schema.prisma

@@ -5,6 +5,16 @@ applyTo: '**'
 
 # CI_CD_RULES.md - Regras de CI/CD e versionamento
 
+## Exceção operacional — monitor em pausa na VPS
+
+Durante a pausa, o estágio SSH do workflow compartilhado mantém o fluxo do
+site institucional independente. Não aplica a stack do monitor nem chama
+migrate deploy. A stack do monitor usa zero réplicas na API, imagem local
+imutável e banco privado. Não usar o histórico misto de migrações no banco
+do IoT. Gerar o cliente da API pelo Dockerfile.iot com as dependências da
+imagem anterior validada. A retomada exige autorização e revisão do histórico
+das migrações antes de qualquer escrita.
+
 ## Versionamento
 
 - O codigo fonte deve ficar no GitHub

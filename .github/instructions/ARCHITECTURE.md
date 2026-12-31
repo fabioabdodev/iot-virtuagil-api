@@ -5,6 +5,22 @@ applyTo: '**'
 
 # ARCHITECTURE.md - Arquitetura tecnica
 
+## IoT isolado na VPS — pausa operacional
+
+A API existente iot-monitor_api permanece com zero réplicas. O segredo Swarm
+iot_vps_url_v1 fornece a URL do PostgreSQL privado para o Prisma em tempo de
+execução. A rede interna iot-monitor_pg liga exclusivamente o serviço ao banco
+do IoT. Após recriar o contêiner do banco, conferir a conexão e o alias iot-db.
+A imagem Dockerfile.iot usa dist gerado por npm run build e não inclui o módulo,
+o cliente Prisma comercial nem as migrações mistas. A cópia do código comercial
+permanece no repositório para o fluxo independente da Jade.
+
+A pausa expõe só /health no loopback se a imagem for iniciada. Não habilitar
+migrações antigas, rotas públicas, n8n ou coleta ao atualizar a imagem. Para
+retomar, revisar permissões de escrita e autenticação, validar sensores simulados
+e só depois liberar explicitamente as integrações e os agendamentos. A Jade
+poderá consumir a API por cliente após autorização, sem acesso direto ao banco.
+
 ## Atualizacao de referencia (2026-03-19)
 
 A arquitetura de dominio agora considera:
@@ -58,8 +74,8 @@ Responsavel por:
 
 Observacao operacional importante:
 
-- em produção, o Prisma deve usar `DATABASE_URL` do Supabase via `session pooler`
-- a conexão direta IPv6 do Supabase nao foi adequada para a API containerizada nessa VPS
+- em producÌ§aÌƒo, o Prisma deve usar `DATABASE_URL` do Supabase via `session pooler`
+- a conexaÌƒo direta IPv6 do Supabase nao foi adequada para a API containerizada nessa VPS
 
 ### Dashboard web
 

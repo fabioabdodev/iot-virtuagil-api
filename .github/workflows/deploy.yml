@@ -147,16 +147,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Encode monitor stack file
-        id: stack_payload
-        run: |
-          {
-            echo 'stack_b64<<EOF'
-            base64 -w 0 deploy/swarm/stack.prod.yml
-            echo
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
-
       - name: Encode site stack file
         id: site_stack_payload
         run: |
@@ -167,17 +157,16 @@ jobs:
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
-      - name: Deploy monitor and institutional site via SSH
+      - name: Deploy institutional site via SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
-          STACK_PROD_YML_BASE64: ${{ steps.stack_payload.outputs.stack_b64 }}
           SITE_STACK_YML_BASE64: ${{ steps.site_stack_payload.outputs.stack_b64 }}
         with:
           host: 200.141.18.214
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
-          envs: STACK_PROD_YML_BASE64,SITE_STACK_YML_BASE64
+          envs: SITE_STACK_YML_BASE64
           script: |
             set -e
             # Bloqueia deploy na VPS antiga caso VPS_HOST ainda nao tenha sido atualizado.
@@ -185,28 +174,8 @@ jobs:
               echo "ERRO: conexao SSH nao chegou a nova VPS srv2080409. Deploy cancelado."
               exit 1
             fi
-            mkdir -p /opt/iot-virtuagil-api/deploy/swarm
-            printf '%s' "$STACK_PROD_YML_BASE64" | base64 -d > /opt/iot-virtuagil-api/deploy/swarm/stack.prod.yml
             mkdir -p /opt/virtuagil-site
             printf '%s' "$SITE_STACK_YML_BASE64" | base64 -d > /opt/virtuagil-site/portainer-stack.yml
-            cd /opt/iot-virtuagil-api
-
-            if [ ! -f .env.prod ]; then
-              echo ".env.prod nao encontrado em /opt/iot-virtuagil-api"
-              exit 1
-            fi
-
-            DUPLICATED_KEYS="$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env.prod | cut -d= -f1 | sort | uniq -d || true)"
-            if [ -n "${DUPLICATED_KEYS}" ]; then
-              echo "Falha: .env.prod possui chaves duplicadas. Isso pode sobrescrever valores e causar incidentes."
-              echo "${DUPLICATED_KEYS}"
-              exit 1
-            fi
-
-            set -a
-            . ./.env.prod
-            set +a
-
             trim_var() {
               local key="$1"
               local value="${!key:-}"
@@ -244,68 +213,15 @@ jobs:
                 | awk -F= -v target="$key" '$1 == target { sub(/^[^=]*=/, "", $0); print; exit }'
             }
 
-            trim_var DATABASE_URL
-            trim_var DIRECT_DATABASE_URL
-            trim_var N8N_OFFLINE_WEBHOOK_URL
-            trim_var N8N_ONLINE_WEBHOOK_URL
-            trim_var N8N_TEMPERATURE_ALERT_WEBHOOK_URL
-            trim_var N8N_ENERGY_ALERT_WEBHOOK_URL
-            trim_var N8N_ACTUATION_WEBHOOK_URL
-
-            if [ -z "${DATABASE_URL:-}" ]; then
-              echo "Falha: DATABASE_URL nao pode ficar vazia."
-              exit 1
-            fi
-
-            if ! printf '%s' "${DATABASE_URL}" | grep -Eq '^(postgresql|postgres|prisma)://'; then
-              echo "Falha: DATABASE_URL precisa iniciar com postgresql://, postgres:// ou prisma://"
-              exit 1
-            fi
-
-            if [ -n "${DIRECT_DATABASE_URL:-}" ] && ! printf '%s' "${DIRECT_DATABASE_URL}" | grep -Eq '^(postgresql|postgres)://'; then
-              echo "Falha: DIRECT_DATABASE_URL precisa iniciar com postgresql:// ou postgres://"
-              exit 1
-            fi
-
-            if printf '%s' "${DATABASE_URL}" | grep -Eq '^prisma://'; then
-              if [ -z "${DIRECT_DATABASE_URL:-}" ]; then
-                echo "Falha: quando DATABASE_URL usa prisma://, DIRECT_DATABASE_URL deve estar definida."
-                exit 1
-              fi
-            fi
-
-            validate_optional_url N8N_OFFLINE_WEBHOOK_URL
-            validate_optional_url N8N_ONLINE_WEBHOOK_URL
-            validate_optional_url N8N_TEMPERATURE_ALERT_WEBHOOK_URL
-            validate_optional_url N8N_ENERGY_ALERT_WEBHOOK_URL
-            validate_optional_url N8N_ACTUATION_WEBHOOK_URL
-
-            export IMAGE_TAG="${{ needs.build-and-push.outputs.image_tag }}"
-            export API_IMAGE="${{ needs.build-and-push.outputs.api_image }}"
-            export WEB_IMAGE="${{ needs.build-and-push.outputs.web_image }}"
+            # Monitor pausado: sem migrate deploy ou publicação automática do IoT.
             export SITE_IMAGE="${{ needs.build-and-push.outputs.site_image }}"
             export APP_RELEASE="${{ github.sha }}"
             export APP_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-            validate_image_ref API_IMAGE
-            validate_image_ref WEB_IMAGE
             validate_image_ref SITE_IMAGE
 
             echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
-            docker pull "${API_IMAGE}"
-            docker pull "${WEB_IMAGE}"
             docker pull "${SITE_IMAGE}"
-            MIGRATE_DATABASE_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}"
-            if [ -z "${MIGRATE_DATABASE_URL}" ]; then
-              echo "Falha: DATABASE_URL/DIRECT_DATABASE_URL ausentes para rodar migrate deploy."
-              exit 1
-            fi
-
-            docker run --rm \
-              -e DATABASE_URL="${MIGRATE_DATABASE_URL}" \
-              -e DIRECT_DATABASE_URL="${DIRECT_DATABASE_URL:-}" \
-              "${API_IMAGE}" npx prisma migrate deploy
-            docker stack deploy -c deploy/swarm/stack.prod.yml iot-monitor --with-registry-auth
 
             export NEXT_PUBLIC_WHATSAPP_URL="${NEXT_PUBLIC_WHATSAPP_URL:-}"
             export NEXT_PUBLIC_CONTACT_EMAIL="${NEXT_PUBLIC_CONTACT_EMAIL:-}"
@@ -385,5 +301,4 @@ jobs:
             export APP_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
             docker stack deploy -c /opt/virtuagil-site/portainer-stack.yml virtuagil-site --with-registry-auth
-            docker service ls | grep iot-monitor
             docker service ls | grep virtuagil-site

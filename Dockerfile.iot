@@ -1,0 +1,23 @@
+# A imagem anterior fornece as dependências Linux já validadas com este lockfile.
+ARG API_BASE
+FROM ${API_BASE} AS build
+USER root
+WORKDIR /app
+COPY package-lock.json /tmp/iot-lock.json
+RUN cmp /app/package-lock.json /tmp/iot-lock.json
+RUN rm -rf dist prisma scripts node_modules/.prisma && rm -f /tmp/iot-lock.json
+COPY dist/ dist/
+COPY prisma/schema.prisma /tmp/original.prisma
+# O histórico compartilhado fica no repositório. Nenhuma migração roda na VPS.
+RUN mkdir prisma && sed '/^model Jade[A-Za-z]* {$/,/^}$/d' /tmp/original.prisma > prisma/schema.prisma && rm /tmp/original.prisma
+RUN PRISMA_GENERATE_SKIP_AUTOINSTALL=true node_modules/.bin/prisma generate
+RUN node -e 'const m=require("@prisma/client").Prisma.dmmf.datamodel.models; if(m.length!==16 || m.some(x=>x.name.startsWith("Jade")) || require("fs").existsSync("dist/modules/jade-commercial")) process.exit(1)'
+
+FROM scratch
+COPY --from=build / /
+WORKDIR /app
+ENV NODE_ENV=production IOT_PAUSED=true
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+CMD ["node","dist/main.js"]

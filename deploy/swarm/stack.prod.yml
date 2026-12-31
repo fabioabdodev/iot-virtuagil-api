@@ -2,68 +2,27 @@ version: '3.9'
 
 services:
   api:
-    image: ${API_IMAGE:-ghcr.io/fabioabdodev/iot-virtuagil-api/api:latest}
+    image: ${IOT_PRIVATE_IMAGE:?Use a imagem local validada com Dockerfile.iot}
     environment:
       NODE_ENV: production
       PORT: 3000
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://monitor.virtuagil.com.br}
-      APP_RELEASE: ${APP_RELEASE:-unknown}
-      APP_BUILD_TIME: ${APP_BUILD_TIME:-unknown}
-      DATABASE_URL: ${DATABASE_URL}
-      DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL}
-      AUTH_SECRET: ${AUTH_SECRET}
-      AUTH_TOKEN_TTL_HOURS: ${AUTH_TOKEN_TTL_HOURS:-168}
-      AUTH_LOGIN_RATE_LIMIT_WINDOW_SECONDS: ${AUTH_LOGIN_RATE_LIMIT_WINDOW_SECONDS:-300}
-      AUTH_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: ${AUTH_LOGIN_RATE_LIMIT_MAX_ATTEMPTS:-5}
-      AUTH_LOGIN_RATE_LIMIT_MAX_TRACKED_KEYS: ${AUTH_LOGIN_RATE_LIMIT_MAX_TRACKED_KEYS:-10000}
-      AUTH_LOGIN_LOCK_MINUTES: ${AUTH_LOGIN_LOCK_MINUTES:-15}
-      AUTH_PASSWORD_RESET_TTL_MINUTES: ${AUTH_PASSWORD_RESET_TTL_MINUTES:-60}
-      AUTH_PASSWORD_RETURN_LINK_IN_RESPONSE: ${AUTH_PASSWORD_RETURN_LINK_IN_RESPONSE:-false}
-      WEB_APP_URL: ${WEB_APP_URL:-https://monitor.virtuagil.com.br}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
-      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
-      TURNSTILE_VERIFY_URL: ${TURNSTILE_VERIFY_URL:-https://challenges.cloudflare.com/turnstile/v0/siteverify}
-      DEVICE_API_KEY: ${DEVICE_API_KEY}
-      JADE_COMMERCIAL_GATEWAY_KEY: ${JADE_COMMERCIAL_GATEWAY_KEY}
-      DEVICE_OFFLINE_MINUTES: ${DEVICE_OFFLINE_MINUTES:-5}
-      MONITOR_INTERVAL_SECONDS: ${MONITOR_INTERVAL_SECONDS:-60}
-      TEMPERATURE_ALERT_COOLDOWN_MINUTES: ${TEMPERATURE_ALERT_COOLDOWN_MINUTES:-5}
-      DEVICE_RATE_LIMIT_WINDOW_SECONDS: ${DEVICE_RATE_LIMIT_WINDOW_SECONDS:-60}
-      DEVICE_RATE_LIMIT_MAX_REQUESTS: ${DEVICE_RATE_LIMIT_MAX_REQUESTS:-60}
-      DEVICE_RATE_LIMIT_MAX_TRACKED_DEVICES: ${DEVICE_RATE_LIMIT_MAX_TRACKED_DEVICES:-1000}
-      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-15}
-      N8N_OFFLINE_WEBHOOK_URL: ${N8N_OFFLINE_WEBHOOK_URL}
-      N8N_ONLINE_WEBHOOK_URL: ${N8N_ONLINE_WEBHOOK_URL}
-      N8N_TEMPERATURE_ALERT_WEBHOOK_URL: ${N8N_TEMPERATURE_ALERT_WEBHOOK_URL}
-      N8N_ENERGY_ALERT_WEBHOOK_URL: ${N8N_ENERGY_ALERT_WEBHOOK_URL}
-      N8N_ACTUATION_WEBHOOK_URL: ${N8N_ACTUATION_WEBHOOK_URL}
-      ACTUATION_NOTIFY_ENABLED: ${ACTUATION_NOTIFY_ENABLED:-false}
-      ACTUATION_NOTIFY_COOLDOWN_SECONDS: ${ACTUATION_NOTIFY_COOLDOWN_SECONDS:-900}
-      ACTUATION_NOTIFY_SOURCES: ${ACTUATION_NOTIFY_SOURCES:-dashboard}
-      ALERT_QUEUE_BATCH_SIZE: ${ALERT_QUEUE_BATCH_SIZE:-10}
-      ALERT_QUEUE_RETRY_MAX: ${ALERT_QUEUE_RETRY_MAX:-3}
-      ALERT_QUEUE_RETRY_DELAY_MS: ${ALERT_QUEUE_RETRY_DELAY_MS:-1000}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL_FILE: /run/secrets/iot_database_url
+      IOT_PAUSED: 'true'
+      ACTUATION_NOTIFY_ENABLED: 'false'
+    secrets:
+      - source: iot_vps_url
+        target: iot_database_url
+        uid: '1000'
+        gid: '1000'
+        mode: 0400
     networks:
-      - internal
-      - network_public
+      - iot_pg
     deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-      update_config:
-        parallelism: 1
-        # Em VPS pequena, evita pico de memoria ao subir uma nova replica antes de derrubar a atual.
-        order: stop-first
+      replicas: 0
       labels:
-        - traefik.enable=true
-        - traefik.docker.network=network_public
-        - traefik.http.routers.iot-api.rule=Host(`api-monitor.virtuagil.com.br`)
-        - traefik.http.routers.iot-api.entrypoints=websecure
-        - traefik.http.routers.iot-api.tls=true
-        - traefik.http.routers.iot-api.tls.certresolver=letsencryptresolver
-        - traefik.http.services.iot-api.loadbalancer.server.port=3000
+        - traefik.enable=false
+      restart_policy:
+        condition: none
 
   web:
     image: ${WEB_IMAGE:-ghcr.io/fabioabdodev/iot-virtuagil-api/web:latest}
@@ -92,7 +51,15 @@ services:
         - traefik.http.routers.iot-web.tls.certresolver=letsencryptresolver
         - traefik.http.services.iot-web.loadbalancer.server.port=3000
 
+secrets:
+  iot_vps_url:
+    external: true
+    name: iot_vps_url_v1
+
 networks:
+  iot_pg:
+    external: true
+    name: iot-monitor_pg
   network_public:
     external: true
   internal:
